@@ -80,6 +80,12 @@ npm run build
 
 上述端口配置仅允许本机访问，不会向局域网开放。
 
+## 部署到 GitHub Pages
+
+在仓库的 **Settings → Pages → Build and deployment → Source** 中选择 **GitHub Actions**。将项目提交并推送到 `main` 后，部署工作流会安装依赖、按 Pages 网站路径构建并发布；也可以在 **Actions → Deploy to GitHub Pages** 中手动运行。部署状态和实际网址以 Actions 和 Pages 设置页面为准。
+
+此仓库预计使用 <https://atproooo.github.io/Creative-Collage-Tool/>。后续修改界面后推送 `main` 即会重新部署；仓库改名或设置自定义域名时，工作流会根据 Pages 配置自动调整资源路径。
+
 ## 不使用 Docker
 
 也可以在电脑上安装 Node.js 20.19 或更高的 20.x 版本，或者 22.12 及以上版本，并安装 npm。在项目目录中运行：
