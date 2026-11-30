@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#f6f4ee" />
-    <title>拼贴素材生成器</title>
+    <title>低脂贴图生成器</title>
   </head>
   <body>
     <div id="app">
@@ -12,8 +12,8 @@
         <div class="brand">
           <span class="brand-mark" aria-hidden="true">✦</span>
           <div>
-            <p class="eyebrow">COLLAGE TOOL</p>
-            <h1>拼贴素材生成器</h1>
+            <p class="eyebrow">atproooo's</p>
+            <h1>Bedroom Studio</h1>
           </div>
         </div>
         <!-- <span class="header-note">轻松收集生活里的灵感</span> -->
@@ -22,17 +22,17 @@
       <main class="workspace">
         <section class="intro" aria-labelledby="page-title">
           <div>
-            <p class="eyebrow">YOUR LITTLE STICKER STUDIO</p>
-            <h2 id="page-title">把喜欢的瞬间，<br />变成拼贴素材。</h2>
-            <p class="intro-copy">从照片到贴纸，让每一份灵感都有自己的形状。</p>
+            <p class="eyebrow">Low-quality Sticker Studio</p>
+            <h2 id="page-title">低脂贴图生成器</h2>
+            <p class="intro-copy">生成自己的low-poly低脂贴图！</p>
           </div>
-          <span class="stage-label">工作台搭建中</span>
+          <span class="stage-label">贴纸效果已开放</span>
         </section>
 
-        <p class="notice" role="note">目前是页面框架，导入、编辑和下载功能将在后续阶段开放。</p>
+        <p class="notice" role="note">支持自动去背景、手动裁切、描边、阴影和批量下载。照片在浏览器本地处理；刷新页面会清空当前批次。</p>
 
         <div class="workspace-grid">
-          <section class="panel editor-panel" aria-labelledby="editor-title">
+          <section class="panel editor-panel" id="drop-zone" aria-labelledby="editor-title">
             <div class="panel-heading">
               <div>
                 <p class="eyebrow">01 / CREATE</p>
@@ -40,20 +40,89 @@
               </div>
               <span class="panel-tag">编辑区</span>
             </div>
-            <div class="editor-empty">
+            <div class="editor-empty" id="editor-empty">
               <div class="empty-art" aria-hidden="true">
                 <span class="art-card art-card-back"></span>
                 <span class="art-card art-card-front">✳</span>
               </div>
-              <h4>从一张照片开始</h4>
-              <p>导入照片后，就可以在这里制作你的贴纸。</p>
-              <button type="button" class="button button-primary" disabled>导入照片 · 即将开放</button>
+              <h4>选择照片</h4>
+              <p>从文件夹中浏览或将照片拖到这里</p>
+              <button type="button" class="button button-primary" id="import-button">导入照片</button>
             </div>
+            <div class="editor-preview" id="editor-preview" hidden>
+              <div class="canvas-viewport" id="canvas-viewport" hidden>
+                <canvas id="editor-canvas" aria-label="照片裁切画布，点击或触摸添加选点"></canvas>
+              </div>
+              <p id="preview-message" hidden></p>
+              <p class="preview-filename" id="preview-filename"></p>
+            </div>
+            <input id="photo-input" type="file" accept="image/*" multiple hidden />
+            <div class="crop-controls" id="crop-controls" hidden>
+              <p class="crop-help" id="crop-help">在照片上依次点击至少三个点，再点击“完成裁切”。</p>
+              <div class="control-row">
+                <button type="button" class="tool-button" id="undo-point">撤销上一个点</button>
+                <button type="button" class="tool-button" id="cancel-operation" hidden>取消当前操作</button>
+                <button type="button" class="tool-button" id="undo-operation" hidden>撤销上一步操作</button>
+                <button type="button" class="tool-button" id="reset-crop">从原图重新开始</button>
+                <button type="button" class="tool-button" id="finish-crop">完成裁切</button>
+                <button type="button" class="button button-primary" id="download-png">下载 PNG</button>
+              </div>
+              <div class="control-row" id="mask-modes" aria-label="蒙版编辑" hidden>
+                <button type="button" class="tool-button" data-mask-mode="keep" aria-pressed="false">保留选中区域</button>
+                <button type="button" class="tool-button" data-mask-mode="delete" aria-pressed="false">删除选中区域</button>
+                <button type="button" class="tool-button" data-mask-mode="restore" aria-pressed="false">恢复原图区域</button>
+              </div>
+              <div class="control-row" aria-label="画面操作">
+                <button type="button" class="tool-button" id="zoom-out" aria-label="缩小">−</button>
+                <span class="zoom-label" id="zoom-label">100%</span>
+                <button type="button" class="tool-button" id="zoom-in" aria-label="放大">＋</button>
+                <button type="button" class="tool-button" id="pan-mode" aria-pressed="false">移动画面</button>
+                <button type="button" class="tool-button" id="reset-view">重置画面</button>
+              </div>
+              <details class="settings-panel" id="effect-controls" hidden>
+                <summary>贴纸效果</summary>
+                <div class="effect-controls settings-body" role="group" aria-label="贴纸效果">
+                  <label for="outline-width">描边粗细 <output id="outline-value">0%</output></label>
+                  <input id="outline-width" type="range" min="0" max="10" step="1" value="0" />
+                  <label for="outline-color">描边颜色</label>
+                  <input id="outline-color" type="color" value="#ffffff" />
+                  <label for="shadow-strength">阴影强度 <output id="shadow-value">0%</output></label>
+                  <input id="shadow-strength" type="range" min="0" max="80" step="5" value="0" />
+                  <p>数值为 0 时关闭效果；描边粗细按选区短边比例计算。</p>
+                </div>
+              </details>
+              <details class="settings-panel" id="filter-controls" hidden>
+                <summary>风格滤镜 <span id="filter-status" role="status" aria-live="polite"></span></summary>
+                <div class="filter-controls settings-body">
+                  <p>可叠加多个滤镜，按下列顺序处理；滤镜只作用于图片，不改变描边和阴影。</p>
+                  <div id="filter-list"></div>
+                  <button type="button" class="tool-button" id="reset-filters">关闭全部滤镜</button>
+                  <div class="filter-presets">
+                    <label for="preset-name">保存当前滤镜预设</label>
+                    <div class="preset-row">
+                      <input id="preset-name" type="text" maxlength="40" placeholder="输入预设名称" />
+                      <button type="button" class="tool-button" id="save-preset">保存</button>
+                    </div>
+                    <label for="preset-select">已保存的预设</label>
+                    <div class="preset-row">
+                      <select id="preset-select"><option value="">选择预设</option></select>
+                      <button type="button" class="tool-button" id="apply-preset" disabled>应用</button>
+                      <button type="button" class="tool-button" id="delete-preset" disabled>删除</button>
+                    </div>
+                    <p>预设仅保存在此浏览器，不保存照片。</p>
+                    <p id="preset-status" role="status" aria-live="polite"></p>
+                  </div>
+                </div>
+              </details>
+            </div>
+            <p class="import-status" id="import-status" role="status" aria-live="polite"></p>
             <div class="editor-toolbar" aria-label="编辑工具">
-              <button type="button" class="tool-button" disabled>多边形裁切</button>
-              <button type="button" class="tool-button" disabled>自动去背景</button>
-              <button type="button" class="tool-button" disabled>白边与阴影</button>
+              <button type="button" class="tool-button" id="add-photos">继续导入</button>
+              <button type="button" class="tool-button" id="auto-background" disabled>一键自动去背景</button>
+              <button type="button" class="tool-button" id="confirm-background" hidden>应用自动结果</button>
+              <button type="button" class="tool-button" id="cancel-background" hidden>取消自动去背景</button>
             </div>
+            <p class="auto-status" id="auto-status" role="status" aria-live="polite"></p>
           </section>
 
           <aside class="panel batch-panel" aria-labelledby="batch-title">
@@ -62,16 +131,26 @@
                 <p class="eyebrow">02 / COLLECT</p>
                 <h3 id="batch-title">这一批素材</h3>
               </div>
-              <span class="count">0</span>
+              <span class="count" id="batch-count" aria-label="照片数量">0</span>
             </div>
-            <div class="batch-empty">
-              <span class="batch-icon" aria-hidden="true">✧</span>
-              <h4>这里还空空的</h4>
-              <p>完成的贴纸会在这里集合，方便一起查看和比较。</p>
+            <div class="batch-queues">
+              <section class="batch-column" id="unprocessed-section" aria-labelledby="unprocessed-title">
+                <h4 id="unprocessed-title">未处理 <span id="unprocessed-count">0</span></h4>
+                <p class="batch-column-empty" id="unprocessed-empty">暂无素材</p>
+                <ul class="batch-list" id="unprocessed-list" aria-labelledby="unprocessed-title"></ul>
+              </section>
+              <div class="queue-divider" id="queue-divider" role="separator" aria-label="调整未处理和已处理区域高度" aria-orientation="horizontal" aria-controls="unprocessed-section" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" tabindex="0"></div>
+              <section class="batch-column" id="processed-section" aria-labelledby="processed-title">
+                <h4 id="processed-title">已处理 <span id="processed-count">0</span></h4>
+                <p class="batch-column-empty" id="processed-empty">暂无素材</p>
+                <ul class="batch-list" id="processed-list" aria-labelledby="processed-title"></ul>
+              </section>
             </div>
             <div class="batch-footer">
-              <button type="button" class="button button-secondary" disabled>下载全部 · 即将开放</button>
-              <p>第一版不保存工程，请记得及时下载素材。</p>
+              <button type="button" class="tool-button batch-apply" id="apply-style" disabled>将当前样式应用到全部已处理素材</button>
+              <button type="button" class="button button-secondary" id="download-all" disabled>下载全部已处理素材 · ZIP</button>
+              <p id="batch-status" role="status" aria-live="polite"></p>
+              <p>仅下载已处理素材；照片保存在当前页面，刷新后会清空。</p>
             </div>
           </aside>
         </div>
